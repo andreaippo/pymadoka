@@ -1,16 +1,29 @@
 """This module contains the classes used to control the Ring Mode feature (behaviour of the status ring)
 """
 
+import logging
 from enum import IntEnum
 from typing import Dict
 from pymadoka.feature import Feature, FeatureStatus
 from pymadoka.connection import Connection
 
+logger = logging.getLogger(__name__)
+
 class RingModeEnum(IntEnum):
     """Behaviour of the status ring, in the order the official app lists it.
 
-    Both hotel modes stop the ring from blinking on an error. Hotel 2 goes
-    further and shows no status at all while the screen is dimmed.
+    The value is entry 11 of the array read and written by `RingMode`.
+
+    - NORMAL: the ring blinks on an error and keeps showing the status while
+      the screen is dimmed.
+    - HOTEL_1: the ring does not blink on an error; it still shows the status
+      while the screen is dimmed.
+    - HOTEL_2: the ring does not blink on an error and goes dark once the
+      screen dims.
+
+    Checked on a BRC1H: in HOTEL_2 the ring dims and turns off together with
+    the screen. The error behaviour of both hotel modes comes from the app and
+    has not been observed, for lack of an error to trigger it.
     """
     NORMAL = 0
     HOTEL_1 = 1
@@ -181,19 +194,29 @@ class RingMode(Feature):
             await self._session(False)
 
     async def update(self, update_status: FeatureStatus) -> FeatureStatus:
-        """Write the ring mode, wrapped in the edit session the app uses.
+        """Write the ring mode inside one edit session, as the app does.
 
-        In the capture the app opens the session once, reads, writes, reads
-        again and closes: the session brackets the whole change. It is closed
-        even when the write fails, otherwise the device would be left in edit
-        mode.
+        The capture of the app shows open, read, write, read, close: the arrays
+        are read inside the session before the write. A write sent without that
+        read (open, write, close) is answered with a one-byte 0x30 and not
+        applied, as seen on a BRC1H: the device appears to accept a write only
+        on a page read in the same session.
 
-        The device is read back at the end, in a session of its own, because the
-        response to a write does not carry the array.
+        The write is sent without going through `Feature.update`, which keeps
+        what was written as the status and drops the answer. Here the answer
+        is logged, and the status is the array read back at the end. The
+        session is closed even when a step fails, otherwise the device would be
+        left in edit mode.
         """
         await self._session(True)
         try:
-            await super().update(update_status)
+            await super().query()
+            result = await self._send_command(
+                self.update_cmd_id(), update_status.serialize()
+            )
+            logger.debug(
+                f"[{self.connection.address}] RingMode write answered: {bytes(result).hex()}"
+            )
+            return await super().query()
         finally:
             await self._session(False)
-        return await self.query()
