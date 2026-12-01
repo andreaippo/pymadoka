@@ -27,6 +27,21 @@
   `display` instead of `eye_brightness`. `EyeBrightness` and
   `EyeBrightnessStatus` are still importable, deprecated.
 
+- **The behaviour of the status ring can be read and written.** A new
+  `RingMode` feature (function 0x0310, write 0x4310) carries Normal, Hotel 1
+  and Hotel 2, as the official app lists them. The setting is entry 11 of a
+  16-byte array, recovered from a Bluetooth HCI capture of the app. A write
+  sends 0xff on every other entry so the settings whose meaning is unknown are
+  left untouched; a read right after the captured write showed only entry 11
+  changed.
+
+  The device answers a read only inside an edit session (parameter 0xfe set to
+  1, then back to 0), as the app does, so a read costs three round trips and a
+  write six (the write in its own session, then a read). The session is closed
+  even when the read or write fails. `Feature.polled` (default true) lets
+  `Controller.update()` skip a feature: `RingMode` sets it false, so it is not
+  read on every poll and the caller queries it explicitly.
+
 ## v0.6.1
 
 - **A thermistor no longer reads 16384 degrees or more.** Bit 14 of a reading
