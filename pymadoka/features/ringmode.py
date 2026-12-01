@@ -12,8 +12,18 @@ logger = logging.getLogger(__name__)
 class RingModeEnum(IntEnum):
     """Behaviour of the status ring, in the order the official app lists it.
 
-    Both hotel modes stop the ring from blinking on an error. Hotel 2 goes
-    further and shows no status at all while the screen is dimmed.
+    The value is entry 11 of the array read and written by `RingMode`.
+
+    - NORMAL: the ring blinks on an error and keeps showing the status while
+      the screen is dimmed.
+    - HOTEL_1: the ring does not blink on an error; it still shows the status
+      while the screen is dimmed.
+    - HOTEL_2: the ring does not blink on an error and goes dark once the
+      screen dims.
+
+    Checked on a BRC1H: in HOTEL_2 the ring dims and turns off together with
+    the screen. The error behaviour of both hotel modes comes from the app and
+    has not been observed, for lack of an error to trigger it.
     """
     NORMAL = 0
     HOTEL_1 = 1
