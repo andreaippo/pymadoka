@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## v0.7.0
+
+Both changes are by [@andreaippo](https://github.com/andreaippo)
+([#27](https://github.com/dasimon135/pymadoka/pull/27),
+[#28](https://github.com/dasimon135/pymadoka/pull/28)), from
+[#17](https://github.com/dasimon135/pymadoka/issues/17). Before this release
+they ran on four more BRC1H thermostats, through the Home Assistant
+integration: all four answered both whole-block queries, and the existing
+integration kept working unchanged on top of the alias below.
 
 - **The fan speeds a unit accepts are read from the device.** `FanSpeed` now
   queries function 0x0050 with no argument, the way the official app does, so
@@ -15,6 +23,10 @@
   heating, the one that refuses it (from the official app too) reports 0x0c.
   The cooling mask is 0x1d on all four. The other bits do not line up with
   low/mid/high in any obvious way, so nothing is claimed about them.
+
+  Four more units confirm the rule: the two that refuse the automatic speed
+  report 0x0c for heating, the two that accept it report 0x0d, and cooling is
+  0x1d on all four.
 
   `supports_auto` stays true until the masks have been read, and `update()`
   carries the masks (and a speed it did not write) over from the last read,
